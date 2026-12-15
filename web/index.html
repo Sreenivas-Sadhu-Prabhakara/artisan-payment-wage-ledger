@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Artisan Payment &amp; Wage Ledger · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Artisan Wage Ledger <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your register is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Craft &amp; handicraft · India and the Philippines</p>
+    <h1>Advances, materials, piece credits and payouts for a maker panel</h1>
+    <p class="lede">One append-only register per artisan, reconciled against the UPI, GCash or bank payout file your account actually produced. Nothing is edited, nothing is deleted, and a correction is a new line that points at the one it cancels.</p>
+    <div class="who">
+      <span class="pill">Cooperative treasurers · D2C brands paying a maker panel</span>
+      <span class="pill reg">Append-only · whole paise · no back-dating</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="panel" aria-pressed="true">Who is waiting for money</button>
+    <button type="button" data-tab="write" aria-pressed="false">Write a line</button>
+    <button type="button" data-tab="statement" aria-pressed="false">Statement</button>
+    <button type="button" data-tab="reconcile" aria-pressed="false">Reconcile a payout file</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Panel &amp; settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── the panel ───────── -->
+  <section class="card panel" id="panel-panel">
+    <h2>The panel, most owed first</h2>
+    <div class="counts" id="panel-counts"></div>
+    <div class="tablewrap">
+      <table class="breakdown board" id="panel-table">
+        <thead>
+          <tr>
+            <th>Artisan</th><th>Where</th>
+            <th class="num">Work received</th><th class="num">Material</th><th class="num">Advances</th>
+            <th class="num">Deducted</th><th class="num">Paid</th><th class="num">Still owed</th>
+            <th>Last line</th><th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="panel-empty" hidden>Nobody is on the panel yet. Add an artisan under <strong>Panel &amp; settings</strong>, then write the first line.</p>
+    <p class="note">Still owed is everything credited for work received, less every advance, material debit, deduction and payment on the account. A negative figure means the artisan has drawn more than the work received has earned.</p>
+    <div class="btnrow">
+      <a class="btn ghost" id="download-panel" href="/api/panel.csv" download>Download the panel as CSV</a>
+      <a class="btn ghost" id="download-ledger" href="/api/ledger.csv" download>Download the whole register as CSV</a>
+    </div>
+  </section>
+
+  <!-- ───────── write a line ───────── -->
+  <section class="card panel" id="panel-write" hidden>
+    <h2>Write a line</h2>
+    <p class="hint">A line goes in once and stays. Nothing here edits an existing line: if one is wrong, reverse it from the statement and write the right one.</p>
+
+    <div class="row2">
+      <div class="field">
+        <label for="entry-artisan">Artisan</label>
+        <select id="entry-artisan"></select>
+      </div>
+      <div class="field">
+        <label for="entry-kind">What is this line</label>
+        <select id="entry-kind"></select>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="entry-on">The day it happened <span class="hint">not the day you are typing it</span></label>
+        <div class="inp"><input type="date" id="entry-on"></div>
+      </div>
+      <div class="field" id="field-amount">
+        <label for="entry-amount">Amount <span class="hint" id="amount-hint"></span></label>
+        <div class="inp has-pre"><span class="pre" id="amount-symbol">₹</span><input type="text" id="entry-amount" inputmode="decimal" placeholder="2000.00"></div>
+      </div>
+    </div>
+
+    <div class="piece-only" id="piece-fields" hidden>
+      <div class="row2">
+        <div class="field">
+          <label for="entry-item">What was made</label>
+          <div class="inp"><input type="text" id="entry-item" placeholder="cotton saree"></div>
+        </div>
+        <div class="field">
+          <label for="entry-unit">Rate is per</label>
+          <select id="entry-unit"></select>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="entry-rate">Piece rate <span class="hint">per unit</span></label>
+          <div class="inp has-pre"><span class="pre" id="rate-symbol">₹</span><input type="text" id="entry-rate" inputmode="decimal" placeholder="1800.00"></div>
+        </div>
+        <div class="field">
+          <label for="entry-qty">Quantity <span class="hint">up to three decimals</span></label>
+          <div class="inp"><input type="text" id="entry-qty" inputmode="decimal" placeholder="2"></div>
+        </div>
+        <div class="field">
+          <label for="entry-days">Days of work <span class="hint">optional</span></label>
+          <div class="inp"><input type="number" id="entry-days" min="0" max="366" step="1" placeholder="0"></div>
+        </div>
+      </div>
+      <div class="result-primary" id="extension">
+        <div class="k">This lot comes to</div>
+        <div class="v" id="extension-value">—</div>
+        <div class="sub" id="extension-sub">Rate times quantity, rounded to the whole coin, half away from zero.</div>
+      </div>
+    </div>
+
+    <div class="payment-only row2" id="payment-fields" hidden>
+      <div class="field">
+        <label for="entry-channel">How the money moved</label>
+        <select id="entry-channel"></select>
+      </div>
+      <div class="field">
+        <label for="entry-ref">Payout reference <span class="hint">the UTR, RRN or reference from the app or statement</span></label>
+        <div class="inp"><input type="text" id="entry-ref" placeholder="412345678901"></div>
+      </div>
+    </div>
+    <p class="refshape" id="ref-shape" hidden></p>
+
+    <div class="field">
+      <label for="entry-note">Note <span class="hint" id="note-hint">anything the line needs to say</span></label>
+      <div class="inp"><input type="text" id="entry-note" placeholder="cotton yarn, 3 kg"></div>
+    </div>
+
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="entry-save">Write this line</button>
+      <button class="btn ghost" type="button" id="entry-clear">Clear the form</button>
+    </div>
+    <p class="note" id="write-rules"></p>
+  </section>
+
+  <!-- ───────── statement ───────── -->
+  <section class="card panel" id="panel-statement" hidden>
+    <h2>Statement</h2>
+    <div class="row3">
+      <div class="field">
+        <label for="st-artisan">Artisan</label>
+        <select id="st-artisan"></select>
+      </div>
+      <div class="field">
+        <label for="st-from">From <span class="hint">blank for the whole account</span></label>
+        <div class="inp"><input type="date" id="st-from"></div>
+      </div>
+      <div class="field">
+        <label for="st-to">To</label>
+        <div class="inp"><input type="date" id="st-to"></div>
+      </div>
+    </div>
+    <div id="statement-out"></div>
+  </section>
+
+  <!-- ───────── reconcile ───────── -->
+  <section class="card panel" id="panel-reconcile" hidden>
+    <h2>Reconcile a payout file</h2>
+    <p class="hint">Export the debits from your bank, your UPI app or GCash as CSV and load it here. The file is read, reconciled and forgotten when the tool stops: it is never written into your register. Confirm a suggestion by putting its reference on the payment line.</p>
+    <div class="field">
+      <label for="payout-file">Payout file (CSV)</label>
+      <input type="file" id="payout-file" accept=".csv,text/csv">
+    </div>
+    <div class="btnrow">
+      <button class="btn ghost" type="button" id="payout-forget">Forget the loaded file</button>
+      <a class="btn ghost" id="download-reconciliation" href="/api/reconciliation.csv" download>Download the reconciliation as CSV</a>
+    </div>
+    <div id="reconcile-out"></div>
+  </section>
+
+  <!-- ───────── panel & settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Add or update an artisan</h2>
+    <div class="row2">
+      <div class="field">
+        <label for="ar-code">Code <span class="hint">what you already write in your book; it can never change</span></label>
+        <div class="inp"><input type="text" id="ar-code" placeholder="LX-04"></div>
+      </div>
+      <div class="field">
+        <label for="ar-name">Name</label>
+        <div class="inp"><input type="text" id="ar-name" placeholder="Lakshmi"></div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="ar-village">Village or barangay</label>
+        <div class="inp"><input type="text" id="ar-village" placeholder="Pedana"></div>
+      </div>
+      <div class="field">
+        <label for="ar-craft">Craft</label>
+        <div class="inp"><input type="text" id="ar-craft" placeholder="kalamkari block printing"></div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="ar-handle">Payment handle <span class="hint">the UPI address or GCash number payouts go to</span></label>
+        <div class="inp"><input type="text" id="ar-handle" placeholder="lakshmi@upi"></div>
+      </div>
+      <div class="field">
+        <label for="ar-phone">Phone</label>
+        <div class="inp"><input type="text" id="ar-phone" placeholder="optional"></div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="ar-save">Save the artisan</button>
+      <button class="btn ghost" type="button" id="ar-clear">Clear</button>
+    </div>
+    <p class="note">No government identity number is asked for or stored — no Aadhaar, no PAN, no PhilSys, no e-Shram UAN. A wage register does not need one to do its arithmetic, and a JSON file on a laptop is the wrong place to keep one.</p>
+
+    <h3 class="sub">The panel</h3>
+    <div id="artisan-list"></div>
+
+    <h3 class="sub">Register settings</h3>
+    <div class="row2">
+      <div class="field">
+        <label for="set-collective">Collective name <span class="hint">goes on every statement</span></label>
+        <div class="inp"><input type="text" id="set-collective" placeholder="Kalamkari Makers' Collective"></div>
+      </div>
+      <div class="field">
+        <label for="set-currency">Currency</label>
+        <select id="set-currency"></select>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="set-writeup">Write-up window, days <span class="hint">how far back a line may be dated</span></label>
+        <div class="inp"><input type="number" id="set-writeup" min="1" step="1"></div>
+      </div>
+      <div class="field">
+        <label for="set-match">Matching window, days <span class="hint">how far apart a payout row and a payment line may be</span></label>
+        <div class="inp"><input type="number" id="set-match" min="0" step="1"></div>
+      </div>
+    </div>
+
+    <h3 class="sub">Minimum wage floor</h3>
+    <p class="hint">There is no table of minimum wages in this tool and there is not going to be one. In India a minimum wage is fixed per state and per scheduled employment and revised with dearness allowance; in the Philippines it is fixed by the regional wage board. Type in the figure from the notification that covers this trade in this state or region.</p>
+    <div class="row2">
+      <div class="field">
+        <label for="set-wage">Daily floor <span class="hint">blank or nought switches the check off</span></label>
+        <div class="inp has-pre"><span class="pre wage-symbol">₹</span><input type="text" id="set-wage" inputmode="decimal" placeholder="0.00"></div>
+      </div>
+      <div class="field">
+        <label for="set-wage-source">Which notification <span class="hint">printed beside every comparison</span></label>
+        <div class="inp"><input type="text" id="set-wage-source" placeholder="state notification for handloom weaving, dated — check the current notification"></div>
+      </div>
+    </div>
+
+    <h3 class="sub">Withholding at source</h3>
+    <p class="hint">Off by default, and the tool never posts a deduction by itself. If you withhold, put in the label, the rate and the thresholds your own adviser gave you. These vary by state, by trade and by year — <strong>check the current notification</strong>.</p>
+    <div class="toggles">
+      <label><input type="checkbox" id="set-wh-active"> Withhold tax at source on work credited</label>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="set-wh-label">Label on the statement</label>
+        <div class="inp"><input type="text" id="set-wh-label" placeholder="withholding, as your adviser describes it"></div>
+      </div>
+      <div class="field">
+        <label for="set-wh-rate">Rate, per cent <span class="hint">2.5 means two and a half per cent</span></label>
+        <div class="inp has-suf"><input type="text" id="set-wh-rate" inputmode="decimal" placeholder="0"><span class="suf">%</span></div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="set-wh-per">Per-payment threshold <span class="hint">nought for none</span></label>
+        <div class="inp has-pre"><span class="pre wage-symbol">₹</span><input type="text" id="set-wh-per" inputmode="decimal" placeholder="0.00"></div>
+      </div>
+      <div class="field">
+        <label for="set-wh-year">Year threshold <span class="hint">nought for none</span></label>
+        <div class="inp has-pre"><span class="pre wage-symbol">₹</span><input type="text" id="set-wh-year" inputmode="decimal" placeholder="0.00"></div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="set-save">Save the settings</button>
+    </div>
+
+    <h3 class="sub">Where your register is</h3>
+    <p class="note" id="data-file-full"></p>
+    <p class="note"><strong>Who can read it.</strong> The file is written with owner-only permissions, so on this machine it is readable by the account running the tool and by nobody else — except an administrator, who can read anything. It is not encrypted: anyone who copies it, restores it from a backup or takes the disk can read it. It holds names, villages, phone numbers, payment handles and what every artisan was paid.</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/app.js"></script>
+</body>
+</html>

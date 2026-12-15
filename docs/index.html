@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Artisan Payment &amp; Wage Ledger · Open MSME</title>
+<meta name="description" content="A free, single-binary append-only wage register for a craft collective and the panel of makers it pays: advances, material issued on credit, piece credits and payouts, per artisan, reconciled against the UPI, GCash or bank payout file the account actually produced. Money in whole paise. India and the Philippines.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Artisan Wage Ledger <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Craft &amp; handicraft · India and the Philippines</p>
+    <h1>An append-only wage ledger for a maker panel, reconciled against the payout file</h1>
+    <p class="lede">A collective paying thirty artisans is running thirty small current accounts at once: yarn out on credit, an advance before a festival, lots in at a rate per piece, a payout back the other way through UPI or GCash. This keeps one account per artisan that cannot be edited or back-dated, and then puts every payment against the debits your bank actually made.</p>
+    <div class="who">
+      <span class="pill">Cooperative treasurers · D2C brands paying a maker panel</span>
+      <span class="pill reg">Append-only · whole paise · corrections are new lines</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p>Two questions, and no spreadsheet answers the second one.</p>
+
+    <p><strong>What do we still owe each artisan?</strong> Every movement with a maker goes on one account: work received at a piece rate, material issued on credit, cash advances, deductions, and payments sent. The balance is what the collective still owes. A <em>negative</em> balance means that artisan has drawn more than the work received has earned — a state a collective needs to be able to see on a screen rather than discover at the end of a season.</p>
+
+    <p><strong>Did the money we say we sent actually leave the account?</strong> Export the debits from your bank, your UPI app or GCash as a CSV and load it. The tool puts the payout rows against the payments in the register and tells you four things: what matched on the reference; what it can only <em>guess</em> at and why; every payment in the register that no debit in the account corresponds to; and every debit in the account that nobody wrote up. The fifth thing it finds is the most useful of all: a reference that matches on both sides <strong>with a different amount on each</strong>. One of those two figures is wrong, and an artisan's balance depends on which.</p>
+
+    <h2>Why "append-only" is the whole design</h2>
+    <p>A wage record is not a note to yourself. If somebody asks in two years what an artisan was paid, a file that could have been edited at any time answers nothing. So this register is written the way a bound book is written:</p>
+    <ul>
+      <li><strong>A line is written once.</strong> Nothing in this tool edits a line and nothing deletes one. Line numbers are never reused and never renumbered.</li>
+      <li><strong>A correction is a new line.</strong> Reversing a line appends its exact negation — same kind, same artisan, amount and quantity negated — dated today, pointing at the line it cancels by number, and carrying the reason you typed. Then the right line goes in afterwards. The statement prints the original, the reversal and the replacement, in that order. Nothing is hidden.</li>
+      <li><strong>Nothing is dated in the future.</strong> A line for work not yet received is a plan, not a record.</li>
+      <li><strong>Nothing is written behind a payment that still stands.</strong> Once money has gone out on the strength of the register, the lines that justified it are settled, and a lot or an advance slipped in behind them would change what was already paid with nobody able to see that it had changed. Reverse the payment first, or post the line today and say in the note when it happened.</li>
+      <li><strong>Nothing is dated further back than the write-up window</strong> you set — a month by default. A line older than that goes in with today's date and the event named in the note, so the lag is on the face of the register instead of being disguised as a contemporaneous entry.</li>
+    </ul>
+    <p>Each line also carries the day it happened <em>and</em> the day it was written up, and the statement shows the gap between them.</p>
+
+    <h2>A worked example</h2>
+    <p>Lakshmi, code <code>LX-04</code>, on a kalamkari collective's panel. Four lines in March:</p>
+    <pre>2026-03-02  material  cotton yarn, 3 kg                       ₹1,250.00
+2026-03-03  advance   before the festival                     ₹2,000.00
+2026-03-18  piece     2 cotton saree at ₹1,800.00    9 days   ₹3,600.00
+2026-03-20  piece     12.25 metre at ₹45.50         2 days     ₹557.38
+                                                still owed     ₹907.38</pre>
+
+    <p>The second lot is the one that matters. <strong>12.25 metres at ₹45.50 is 55,737.5 paise exactly</strong> — half a paisa. The tool multiplies the rate in paise by the quantity in thousandths, divides by a thousand <em>once</em>, and rounds a remainder of exactly half <strong>away from zero</strong>: 55,738 paise, <strong>₹557.38</strong>.</p>
+    <p>Half away from zero rather than half down, because rounding a wage down a paisa at a time shorts the worker. Away from zero rather than up, because that makes the rounding symmetric, so reversing a rounded line gives back exactly the figure that was posted and the pair cancels to nothing. There is a test that checks that property across thousands of rate-and-quantity pairs, and a table of hand-worked cases beside it.</p>
+
+    <p>Now the payout. ₹907.38 goes out by UPI with reference <code>4123 5678 9012</code>, and the bank statement comes back:</p>
+    <pre>Txn Date,Narration,UTR / Ref No.,Debit
+25/03/2026,UPI/lakshmi@upi/March payout,4123 5678 9012,"907.38"
+25/03/2026,UPI/9170000000@gcash/—,998877665544,"1,500.00"</pre>
+    <p>The tool normalises the reference — spaces and hyphens out, upper case — matches the first row to the payment line, and raises the second: <em>payout row 3 shows ₹1,500.00 leaving the account on 25 March and there is no payment line for it. Either a transfer was never written up, or it was not a wage payment at all.</em></p>
+
+    <h2>How a match is made, and what a guess is called</h2>
+    <p>Three rungs, and the result says which one it used, because a reference match is evidence and the other two are inferences that would look like evidence if they were not labelled.</p>
+    <ol class="steps">
+      <li><strong>The reference.</strong> The reference on the payment line is the reference in the file. That is a match. If the amounts differ it is a match that has found something, and the tool says so loudly.</li>
+      <li><strong>Amount, date and handle.</strong> Same amount, a date inside the matching window, and the artisan's own payment handle in the row's narration or counterparty column. Offered as a <em>suggestion</em>.</li>
+      <li><strong>Amount and date alone,</strong> with exactly one candidate on each side and nothing else agreeing. The weakest thing the tool will offer, and still only a suggestion.</li>
+    </ol>
+    <p>A suggestion is <strong>never counted as reconciled</strong>. Where two payout rows could equally be the same payment, the tool refuses to choose and says so. You confirm a suggestion by putting the reference from your statement onto the payment line, at which point rung one matches it for ever — and that confirmation lives in the register, which the payout file never does.</p>
+
+    <h2>What it says about a reference, and what it cannot</h2>
+    <p>This tool makes no network call and is connected to no payment system. It <strong>cannot</strong> confirm that a reference exists, that it belongs to this payment, or that money arrived. What it can do is describe the shape of the string, which catches the ordinary mistake of a date or a name pasted into the reference column:</p>
+    <ul>
+      <li><strong>Twelve digits</strong> — the shape of the retrieval reference number a <strong>UPI</strong> or IMPS credit carries, which apps and statements label UTR or RRN. UPI is run by the <strong>National Payments Corporation of India</strong>.</li>
+      <li><strong>Sixteen characters beginning with four letters</strong> — the shape of a <strong>NEFT</strong> or <strong>RTGS</strong> UTR, whose first four characters are the sending bank's IFSC prefix.</li>
+      <li><strong>Everything else is accepted without complaint.</strong> <strong>InstaPay</strong>, <strong>PESONet</strong> and <strong>GCash</strong> number their transfers differently between the sending and the receiving institution, and this tool has nothing it can honestly assert about their shape, so it asserts nothing.</li>
+    </ul>
+
+    <h2>The minimum-wage check, and the table that is not here</h2>
+    <p>Record how many days a lot represents, type in a daily floor, and the statement compares what the window earned against that floor over those days. ₹4,157.38 over 11 declared days is ₹377.94 a day; against a ₹400.00 floor that is <strong>short by ₹242.62</strong>.</p>
+    <p>The verdict compares the gross against floor × days — both integers — rather than dividing first and comparing afterwards, so no rounding can turn a shortfall into a pass. Where no days are recorded the tool says the check cannot be made, and where no floor is set it says so and asks for one. It never guesses either.</p>
+    <p><strong>There is no minimum-wage table in this tool and there is not going to be one.</strong> In <strong>India</strong> a minimum wage for a scheduled employment is fixed by notification — historically under the <strong>Minimum Wages Act, 1948</strong>, with the <strong>Code on Wages, 2019</strong> consolidating that law — per state, per employment, per class of worker, and revised with dearness allowance. In the <strong>Philippines</strong> it is fixed by the <strong>Regional Tripartite Wages and Productivity Board</strong> for each region under the <strong>Wage Rationalization Act (Republic Act No. 6727)</strong>, and the <strong>Labor Code</strong> provides for the regulation of payment by results — <em>pakyaw</em>, task, piece or commission basis. A single number cannot be right for two artisans in different states, let alone for a year. You type in the figure and the note saying which notification it came from, and the tool prints that note beside every comparison it makes.</p>
+
+    <h2>Withholding: your rate, your thresholds, your label</h2>
+    <p>Off by default, with a rate of nothing. If you withhold tax at source on payments to artisans, you set the label that goes on the statement, the rate in per cent, a per-payment threshold and a year threshold. The tool applies your figures to the work credited in the window and shows what they produce beside what you have actually posted as deduction lines.</p>
+    <p><strong>It names no section and asserts no rate.</strong> Whether withholding applies at all, under which provision, at what rate and above what threshold is set by the income-tax law in force and moves with it. Every figure is yours and every screen that shows one carries the words <em>check the current notification</em>.</p>
+
+    <h2>Who it's for</h2>
+    <p>Cooperative and society treasurers, producer-company secretaries, master craftspeople with outworkers, and D2C brands paying a panel of makers, in India and the Philippines. Twenty or eighty artisans, no accounting department, and the person who pays everybody is also the person who sells the work.</p>
+
+    <h2>A different tool prints the slip</h2>
+    <p>If what you need is a numbered <strong>payment slip on a thermal roll</strong> for one weaver at the loom shed, with yarn norms and loom days, that is a different tool and this one deliberately does not reimplement it:</p>
+    <pre>Handloom Piece-Rate Wage Register — per-weaver slips, yarn balance, offline on a phone
+  https://sreenivas-sadhu-prabhakara.github.io/handloom-piece-rate-wage-register/</pre>
+    <p>This one is the treasurer's side of the same trade: many artisans, one balance each, and the payout file reconciled against the bank.</p>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre># build it once, then run the binary anywhere
+go build -o artisan-payment-wage-ledger .
+./artisan-payment-wage-ledger
+
+# or run it straight from the source directory
+go run .
+
+# choose a different port or data file
+./artisan-payment-wage-ledger -addr 127.0.0.1:8137 -data ~/collective-register.json
+
+# run the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address, so it is not reachable from your network unless you deliberately change <code>-addr</code>.</p>
+    <p>Put your artisans on the panel — a short code you already use, a name, and the UPI address or GCash number you pay them at. Set the collective's name and currency. Then write lines as the season goes, and load the payout file after each payout run.</p>
+
+    <h2>What it stores, and who can read it</h2>
+    <p>One JSON file, at the path given by <code>-data</code>, printed when the tool starts and shown in the interface. It holds your panel, every line of the register and your settings. It is written atomically — to a temporary file in the same directory, then renamed into place — so an interrupted write cannot corrupt what you already had. Back it up by copying that one file.</p>
+    <p><strong>Who can read it:</strong> the operating-system account that runs the tool, because the file is written with mode <code>0600</code>, owner read and write only; an administrator or <code>root</code> on that machine, who can read any file on it; and <strong>anyone who copies the file, restores it from a backup, syncs the folder to a cloud drive, or takes the disk — it is not encrypted.</strong> It holds artisans' names, villages, phone numbers, payment handles and what each of them was paid. If the laptop is shared, give the treasurer their own account on it.</p>
+    <p><strong>No government identity number is asked for or stored</strong> — no Aadhaar, no PAN, no PhilSys number, no e-Shram UAN. A wage register does not need one to do its arithmetic, and a JSON file on a laptop is the wrong place to keep one.</p>
+    <p><strong>The payout file is never stored.</strong> It is read, reconciled and forgotten when the tool stops. What the register keeps is what you confirmed by putting a reference on a payment line. Nothing else leaves your machine either: the interface is embedded in the binary, the tool binds to loopback, and it makes <strong>no outbound network call of any kind</strong> — no account, no telemetry, no analytics, no update check, no third-party script or font, and no connection to any bank, wallet or payment system.</p>
+
+    <h2>Features</h2>
+    <div class="featgrid">
+      <div class="feat">
+        <h3>One balance per artisan</h3>
+        <p>Work received, material issued, advances, deductions and payments in one running account. Most owed at the top of the panel, because the question you open the tool with is who is waiting for money.</p>
+      </div>
+      <div class="feat">
+        <h3>Reversal, not edit</h3>
+        <p>A correction appends the exact negation of the line it cancels, dated today, pointing at it by number and carrying your reason. The original stays on the face of the statement.</p>
+      </div>
+      <div class="feat">
+        <h3>Three date rules</h3>
+        <p>No future-dating, nothing behind a payment that still stands, nothing older than the write-up window. Every refusal says what to do instead.</p>
+      </div>
+      <div class="feat">
+        <h3>Whole paise, never a float</h3>
+        <p>Amounts are integers end to end, in Go and in the browser. A float in a hand-edited data file is refused rather than rounded, and a third decimal place is refused rather than silently dropped.</p>
+      </div>
+      <div class="feat">
+        <h3>Rate × quantity, pinned by tests</h3>
+        <p>Quantities to three decimals, one division, half away from zero, symmetric so a reversal cancels exactly. Every case worked by hand in the test file.</p>
+      </div>
+      <div class="feat">
+        <h3>Reads the bank's CSV as it comes</h3>
+        <p>Preamble above the header, columns in any order, a trailing Dr, a debit shown as a negative, four date formats, day-first on an ambiguous date. A bad row warns by line number and the rest still imports.</p>
+      </div>
+      <div class="feat">
+        <h3>Exceptions, named</h3>
+        <p>In the register but not the bank. In the bank but not the register. The same reference on two rows. A reference that matches with two different amounts. Each one says what to do about it.</p>
+      </div>
+      <div class="feat">
+        <h3>Minimum-wage check on your own figure</h3>
+        <p>Compared exactly, with the notification you cited printed beside it, and an honest "cannot be made" where the days or the floor are missing.</p>
+      </div>
+      <div class="feat">
+        <h3>Statements and sheets</h3>
+        <p>A printable statement per artisan, and CSV for the statement, the whole register with its audit columns, the panel and the reconciliation.</p>
+      </div>
+    </div>
+
+    <h2>What it does not do</h2>
+    <details class="assumptions" open>
+      <summary>The limits, stated plainly</summary>
+      <p><strong>It does not verify a payment reference.</strong> It makes no network call and is connected to no payment system. "The shape of a UPI RRN" is an observation about twelve digits. A reference that matches proves that two of <em>your own</em> records agree, not that money arrived.</p>
+      <p><strong>It does not calculate anybody's minimum wage or tax.</strong> It compares your figures against your figures. Every rate in it was typed in by its user and is labelled <em>check the current notification</em>.</p>
+      <p><strong>It does not pay anyone.</strong> It initiates no transfer, connects to no bank or wallet, and submits nothing anywhere. You make the payouts in your own app and write the references in here.</p>
+      <p><strong>It knows only what you typed in.</strong> A lot you did not record cannot appear, a rate typed wrongly stays wrong, and a payment nobody wrote up stays invisible until the payout file finds it.</p>
+      <p><strong>Advance recovery is not capped.</strong> Several jurisdictions limit how much of a wage may be withheld against an advance in one period. The limits differ, this tool asserts none of them, and it will let you post a payment that recovers the whole advance. The statement shows the advance balance so you can apply your own rule.</p>
+      <p><strong>The write-up window is a convention</strong>, not a rule from anywhere — a month by default, yours to change. It exists so that a line cannot be slipped into a period that has already been reported.</p>
+      <p><strong>Material returned unused has no kind of its own.</strong> Reverse the material line with the reason and post the right one; the register then shows both, which is what a bound book would.</p>
+      <p><strong>Reconciliation is session-scoped.</strong> The payout file is deliberately not saved, so a match is not remembered across a restart. Confirm a match by putting the reference on the payment line — that is in the register for good.</p>
+      <p><strong>One currency per register</strong>, rupees or pesos. A collective paying in both keeps two registers.</p>
+      <p><strong>It is not a payslip printer.</strong> It produces a statement of account. For a numbered slip for one weaver, see the companion tool above.</p>
+    </details>
+
+    <div class="note">
+      <p><strong>Minimum wages, withholding rates, thresholds and record-keeping requirements vary by state, region, trade and year, and they change.</strong> Every rate in this tool is one you typed in, and every screen that shows one says <em>check the current notification</em>.</p>
+      <p>This is a book-keeping tool. It is not legal advice, it is not an accountant, it is not a filing service and it is connected to no bank, wallet or government system. Confirm the minimum wage for this trade in this state or region, whether you must withhold tax and at what rate, and what register you are required to keep and for how long, with your state labour department, your regional wage board, or your own adviser, before relying on anything here.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

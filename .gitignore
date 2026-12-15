@@ -1,0 +1,22 @@
+# the built binary
+/artisan-payment-wage-ledger
+/artisan-payment-wage-ledger.exe
+
+# the register — this is what a panel of artisans was paid, never commit it
+*-data.json
+*-data.json.tmp-*
+artisan-ledger.csv
+artisan-panel.csv
+statement-*.csv
+reconciliation.csv
+payouts*.csv
+
+# scratch space for this build, never committed
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
