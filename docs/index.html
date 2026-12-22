@@ -57,7 +57,7 @@
 
     <h2>A worked example</h2>
     <p>Lakshmi, code <code>LX-04</code>, on a kalamkari collective's panel. Four lines in March:</p>
-    <pre>2026-03-02  material  cotton yarn, 3 kg                       ₹1,250.00
+    <pre tabindex="0">2026-03-02  material  cotton yarn, 3 kg                       ₹1,250.00
 2026-03-03  advance   before the festival                     ₹2,000.00
 2026-03-18  piece     2 cotton saree at ₹1,800.00    9 days   ₹3,600.00
 2026-03-20  piece     12.25 metre at ₹45.50         2 days     ₹557.38
@@ -67,7 +67,7 @@
     <p>Half away from zero rather than half down, because rounding a wage down a paisa at a time shorts the worker. Away from zero rather than up, because that makes the rounding symmetric, so reversing a rounded line gives back exactly the figure that was posted and the pair cancels to nothing. There is a test that checks that property across thousands of rate-and-quantity pairs, and a table of hand-worked cases beside it.</p>
 
     <p>Now the payout. ₹907.38 goes out by UPI with reference <code>4123 5678 9012</code>, and the bank statement comes back:</p>
-    <pre>Txn Date,Narration,UTR / Ref No.,Debit
+    <pre tabindex="0">Txn Date,Narration,UTR / Ref No.,Debit
 25/03/2026,UPI/lakshmi@upi/March payout,4123 5678 9012,"907.38"
 25/03/2026,UPI/9170000000@gcash/—,998877665544,"1,500.00"</pre>
     <p>The tool normalises the reference — spaces and hyphens out, upper case — matches the first row to the payment line, and raises the second: <em>payout row 3 shows ₹1,500.00 leaving the account on 25 March and there is no payment line for it. Either a transfer was never written up, or it was not a wage payment at all.</em></p>
@@ -103,13 +103,13 @@
 
     <h2>A different tool prints the slip</h2>
     <p>If what you need is a numbered <strong>payment slip on a thermal roll</strong> for one weaver at the loom shed, with yarn norms and loom days, that is a different tool and this one deliberately does not reimplement it:</p>
-    <pre>Handloom Piece-Rate Wage Register — per-weaver slips, yarn balance, offline on a phone
+    <pre tabindex="0">Handloom Piece-Rate Wage Register — per-weaver slips, yarn balance, offline on a phone
   https://sreenivas-sadhu-prabhakara.github.io/handloom-piece-rate-wage-register/</pre>
     <p>This one is the treasurer's side of the same trade: many artisans, one balance each, and the payout file reconciled against the bank.</p>
 
     <h2>Install &amp; run</h2>
     <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
-    <pre># build it once, then run the binary anywhere
+    <pre tabindex="0"># build it once, then run the binary anywhere
 go build -o artisan-payment-wage-ledger .
 ./artisan-payment-wage-ledger
 
