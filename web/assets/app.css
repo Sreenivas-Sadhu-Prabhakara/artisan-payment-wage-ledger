@@ -98,7 +98,7 @@ table.ledger .debit { color: var(--bad); }
 .recsum div.bad { border-left: 3px solid var(--bad); }
 .recsum div.bad .n { color: var(--bad); }
 .recsum div.good { border-left: 3px solid var(--ok); }
-.recsum div.good .n { color: var(--ok); }
+.recsum div.good .n { color: color-mix(in srgb, var(--ok) 80%, var(--ink)); }
 
 .rec { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
   padding: 12px 14px; margin: 9px 0; border-left: 3px solid var(--line-2); }

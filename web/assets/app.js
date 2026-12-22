@@ -124,38 +124,6 @@
     return sign + String(whole) + "." + text;
   }
 
-  /* ---------- theme ---------- */
-
-  (function themer() {
-    var root = document.documentElement;
-    function stored() { try { return localStorage.getItem("omsme-theme"); } catch (e) { return null; } }
-    function current() {
-      var t = root.getAttribute("data-theme");
-      if (t) return t;
-      return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
-    }
-    function paint(button) {
-      if (!button) return;
-      var dark = current() === "dark";
-      button.textContent = dark ? "☀ Light" : "☾ Dark";
-      button.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
-    }
-    var button = document.querySelector("[data-themer]");
-    if (!button) return;
-    paint(button);
-    button.addEventListener("click", function () {
-      var next = current() === "dark" ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      try { localStorage.setItem("omsme-theme", next); } catch (e) { /* private mode */ }
-      paint(button);
-    });
-    if (window.matchMedia) {
-      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
-        if (!stored()) paint(button);
-      });
-    }
-  })();
-
   /* ---------- tabs ---------- */
 
   var tabs = Array.prototype.slice.call(document.querySelectorAll("[data-tab]"));
