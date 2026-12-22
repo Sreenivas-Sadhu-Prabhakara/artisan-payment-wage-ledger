@@ -366,6 +366,8 @@ func WriteStatementCSV(w io.Writer, s Statement) error {
 		[]string{"withholding_label", s.Withholding.Label, s.Withholding.Rate, CheckTheNotification},
 		[]string{"withholding_indicated", s.Withholding.Amount.String(), s.Withholding.Why},
 		[]string{"withholding_actually_deducted", s.Withholding.AlreadyDeducted.String()},
+		[]string{"withholding_indicated_tax_year", s.Withholding.YearDue.String(), "since " + s.Withholding.YearStart.String()},
+		[]string{"all_deductions_tax_year", s.Withholding.YearDeducted.String(), "since " + s.Withholding.YearStart.String()},
 	)
 	for _, caveat := range s.Caveats {
 		rows = append(rows, []string{"caveat", caveat})

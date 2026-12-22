@@ -45,6 +45,10 @@
   </nav>
 
   <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+  <div class="lawnote" id="lawnote" hidden>
+    <p></p>
+    <button class="btn ghost" type="button" id="new-label">Use the new label</button>
+  </div>
 
   <!-- ───────── the panel ───────── -->
   <section class="card panel" id="panel-panel">
@@ -254,7 +258,7 @@
     </div>
 
     <h3 class="sub">Minimum wage floor</h3>
-    <p class="hint">There is no table of minimum wages in this tool and there is not going to be one. In India a minimum wage is fixed per state and per scheduled employment and revised with dearness allowance; in the Philippines it is fixed by the regional wage board. Type in the figure from the notification that covers this trade in this state or region.</p>
+    <p class="hint">There is no table of minimum wages in this tool and there is not going to be one. In India every job has a minimum wage since the Code on Wages, 2019 came into force on 21 November 2025; each state sets its own rates by skill and area and revises them with dearness allowance; in the Philippines it is fixed by the regional wage board. Type in the figure from the notification that covers this trade in this state or region.</p>
     <div class="row2">
       <div class="field">
         <label for="set-wage">Daily floor <span class="hint">blank or nought switches the check off</span></label>
@@ -267,7 +271,7 @@
     </div>
 
     <h3 class="sub">Withholding at source</h3>
-    <p class="hint">Off by default, and the tool never posts a deduction by itself. If you withhold, put in the label, the rate and the thresholds your own adviser gave you. These vary by state, by trade and by year — <strong>check the current notification</strong>.</p>
+    <p class="hint">Off by default, and the tool never posts a deduction by itself. If you withhold, put in the label, the rate and the thresholds your own adviser gave you — <strong>check the current notification</strong>. In India a company, firm, society or trust must deduct on payments to contractors; an individual or HUF only if last year's turnover was above ₹1 crore (business) or ₹50 lakh (profession). If you are an individual below that, leave this off.</p>
     <div class="toggles">
       <label><input type="checkbox" id="set-wh-active"> Withhold tax at source on work credited</label>
     </div>
@@ -283,11 +287,11 @@
     </div>
     <div class="row2">
       <div class="field">
-        <label for="set-wh-per">Per-payment threshold <span class="hint">nought for none</span></label>
+        <label for="set-wh-per">Per-payment threshold <span class="hint">nought for none; one payment above it is enough</span></label>
         <div class="inp has-pre"><span class="pre wage-symbol">₹</span><input type="text" id="set-wh-per" inputmode="decimal" placeholder="0.00"></div>
       </div>
       <div class="field">
-        <label for="set-wh-year">Year threshold <span class="hint">nought for none</span></label>
+        <label for="set-wh-year">Year threshold <span class="hint">nought for none; from 1 April in rupees, 1 January in pesos</span></label>
         <div class="inp has-pre"><span class="pre wage-symbol">₹</span><input type="text" id="set-wh-year" inputmode="decimal" placeholder="0.00"></div>
       </div>
     </div>

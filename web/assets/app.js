@@ -530,6 +530,8 @@
       box.appendChild(el("p", null, w.why));
       box.appendChild(el("p", null, "Actually posted as deduction lines in this window: " + money(w.alreadyDeducted) +
         ". The tool never posts a deduction by itself."));
+      box.appendChild(el("p", null, "Since " + w.yearStart + ", the start of the tax year, your figures come to " + money(w.yearDue) +
+        " and the deduction lines of every kind to " + money(w.yearDeducted) + "."));
     }
     box.appendChild(el("span", "label", state.notice));
     return box;
@@ -788,7 +790,10 @@
     byId("write-rules").textContent =
       "A line cannot be dated in the future, cannot be dated more than " + state.limits.writeUpDays +
       " day(s) ago, and cannot be written behind a payment on that account that still stands. " +
-      "Amounts are held as whole " + state.minorName + " and nothing here is ever edited or deleted.";
+      "Amounts are held as whole " + state.minorName + " and nothing here is ever edited or deleted." +
+      (state.settings.currency === "INR" ? " For an employee in India, all deductions from one wage period together, advances recovered included, may take at most half of that period's wages (Code on Wages, 2019, s.18). This tool does not stop you." : "");
+    byId("lawnote").hidden = !state.labelNotice;
+    byId("lawnote").firstElementChild.textContent = state.labelNotice;
 
     fillSelect(byId("entry-kind"), state.kinds);
     fillSelect(byId("entry-unit"), state.units);
@@ -821,6 +826,11 @@
     ["ar-code", "ar-name", "ar-village", "ar-craft", "ar-handle", "ar-phone"].forEach(function (id) { byId(id).value = ""; });
   });
   byId("set-save").addEventListener("click", saveSettings);
+  byId("new-label").addEventListener("click", function () {
+    fillSettings(); // saved figures only, not half-typed ones
+    byId("set-wh-label").value = state.newLabel;
+    saveSettings();
+  });
   ["st-artisan", "st-from", "st-to"].forEach(function (id) {
     byId(id).addEventListener("change", drawStatement);
   });

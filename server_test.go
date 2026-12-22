@@ -157,6 +157,10 @@ func TestSettingsRoundTripAndTheWageCheckThatFollows(t *testing.T) {
 		t.Fatalf("the daily floor was stored as %v", settings["minimumWage"].(map[string]any)["dailyRate"])
 	}
 
+	if state["labelNotice"].(string) == "" || state["newLabel"].(string) != ledger.ContractorLabel2025 {
+		t.Fatalf("a label naming section 194C raised no notice: %v", state["labelNotice"])
+	}
+
 	statement := mustCall(t, s, "GET", "/api/statement?artisan=LX-04", "")
 	wage := statement["wage"].(map[string]any)
 	if !wage["possible"].(bool) {

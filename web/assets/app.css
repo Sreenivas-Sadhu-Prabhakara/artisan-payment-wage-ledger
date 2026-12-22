@@ -13,6 +13,10 @@
 .flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
 .flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
 
+.lawnote { border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 8px;
+  background: var(--surface-2); padding: 12px 14px; margin: 0 0 18px; font-size: .88rem; }
+.lawnote p { margin: 0 0 10px; max-width: 76ch; }
+
 .empty { font-size: .9rem; color: var(--ink-3); }
 .btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
 
@@ -146,7 +150,7 @@ input[type=file] { font: inherit; font-size: .9rem; color: var(--ink-2); }
 }
 
 @media print {
-  .tabs, .flash, .btnrow, .toggles, .topbar { display: none; }
+  .tabs, .flash, .lawnote, .btnrow, .toggles, .topbar { display: none; }
   .panel { border: none; padding: 0; margin: 0; }
   .hero .lede, .hero .who { display: none; }
   .panel p.hint { display: none; }

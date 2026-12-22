@@ -251,24 +251,118 @@ func TestWithholdingValidation(t *testing.T) {
 	}
 }
 
-func TestWithholdingDueNamesTheUsersFiguresAndTheNotification(t *testing.T) {
-	w := Withholding{Active: true, Label: "TDS u/s 194C", BasisPoints: 100, YearThreshold: 10000000}
-	amount, why, err := w.Due(360000, 0)
+// lots is an account with one lot a line: date, rupees, and whether a payment
+// followed it on the same day.
+func lots(t *testing.T, w Withholding, c Currency, rows ...any) *Register {
+	t.Helper()
+	r := panel(t)
+	r.Settings.Withholding, r.Settings.Currency = w, c
+	for i := 0; i < len(rows); i += 3 {
+		on := rows[i].(string)
+		mustAppend(t, r, Entry{Artisan: "LX-04", Kind: PieceCredit, On: MustParseDate(on),
+			Item: "lot", Unit: PerPiece, Rate: Money(rows[i+1].(int) * 100), Qty: 1000}, on)
+		if rows[i+2].(bool) {
+			mustAppend(t, r, Entry{Artisan: "LX-04", Kind: Payment, On: MustParseDate(on), Amount: 100, Channel: ChannelCash}, on)
+		}
+	}
+	return r
+}
+
+func withheld(t *testing.T, r *Register, from, to string) WithholdingView {
+	t.Helper()
+	var start Date
+	if from != "" {
+		start = MustParseDate(from)
+	}
+	s, err := r.Statement("LX-04", start, MustParseDate(to), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if amount != 0 {
-		t.Fatalf("withholding of %d was taken below the threshold", amount)
+	return s.Withholding
+}
+
+// Payments to a contractor in India: 1%, on a single payment above 30,000 or a
+// tax year above 1,00,000.
+var contractor = Withholding{Active: true, Label: ContractorLabel2025, BasisPoints: 100,
+	PerPaymentThreshold: 30_000_00, YearThreshold: 1_00_000_00}
+
+func TestEitherThresholdIsEnough(t *testing.T) {
+	r := lots(t, contractor, INR, "2026-05-10", 40000, true, "2026-06-10", 30000, true, "2026-07-10", 30000, true, "2026-08-10", 1, true)
+	// One payment above 30,000 is taxed although the year is far below 1,00,000.
+	if w := withheld(t, r, "2026-05-01", "2026-05-31"); w.Amount != 400_00 {
+		t.Errorf("may: %s, want 400.00 (%s)", w.Amount, w.Why)
 	}
-	amount, why, err = w.Due(360000, 10000000)
-	if err != nil {
+	// Exactly 30,000 is not above it, and exactly 1,00,000 in the year is not either.
+	for _, month := range []string{"2026-06", "2026-07"} {
+		if w := withheld(t, r, month+"-01", month+"-28"); w.Amount != 0 {
+			t.Errorf("%s: %s, want nothing (%s)", month, w.Amount, w.Why)
+		}
+	}
+	// One rupee more passes the year threshold: the two untaxed payments come in,
+	// the May payment does not come in twice. 1% of 60,001.
+	w := withheld(t, r, "2026-08-01", "2026-08-31")
+	if w.Amount != 600_01 || !contains(w.Why, "₹60,000.00 credited earlier") || !contains(w.Why, CheckTheNotification) {
+		t.Errorf("august: %s (%s)", w.Amount, w.Why)
+	}
+	// The windows add up to the year, and the year is shown beside what was deducted.
+	if whole := withheld(t, r, "", "2026-08-31"); whole.Amount != 1000_01 || whole.YearDue != 1000_01 || whole.YearDeducted != 0 {
+		t.Errorf("the year: %+v", whole)
+	}
+}
+
+func TestSmallPaymentsAreNotAddedIntoOneBigOne(t *testing.T) {
+	r := lots(t, contractor, INR, "2026-05-10", 20000, true, "2026-06-10", 20000, true, "2026-07-10", 20000, false, "2026-07-11", 20000, true)
+	if w := withheld(t, r, "2026-05-01", "2026-06-30"); w.Amount != 0 {
+		t.Errorf("two payments of 20,000: %s (%s)", w.Amount, w.Why)
+	}
+	// Two lots paid out together are one payment of 40,000.
+	if w := withheld(t, r, "2026-07-01", "2026-07-31"); w.Amount != 400_00 {
+		t.Errorf("40,000 in one payment: %s (%s)", w.Amount, w.Why)
+	}
+}
+
+func TestTheYearThresholdStartsAgainEachTaxYear(t *testing.T) {
+	small := []any{"2026-01-10", 30000, true, "2026-02-10", 30000, true, "2026-03-31", 30000, true, "2026-04-01", 30000, true}
+	r := lots(t, contractor, INR, small...)
+	// 1,20,000 over two Indian tax years: neither is above 1,00,000.
+	if w := withheld(t, r, "", "2026-04-30"); w.Amount != 0 || w.YearStart != MustParseDate("2026-04-01") {
+		t.Errorf("april to march: %+v", w)
+	}
+	// The same lines in one calendar year are above it.
+	if w := withheld(t, lots(t, contractor, PHP, small...), "", "2026-04-30"); w.Amount != 1200_00 || w.YearStart != MustParseDate("2026-01-01") {
+		t.Errorf("january to december: %+v", w)
+	}
+}
+
+func TestAReversedLotComesOffThePaymentItWasIn(t *testing.T) {
+	r := lots(t, contractor, INR, "2026-05-10", 40000, true)
+	if _, err := r.Reverse(1, "typed ten times too much", MustParseDate("2026-05-20")); err != nil {
 		t.Fatal(err)
 	}
-	if amount != 3600 {
-		t.Fatalf("withholding is %d, want 3600", amount)
+	if w := withheld(t, r, "", "2026-05-31"); w.Amount != 0 {
+		t.Errorf("%s withheld on a lot that was cancelled (%s)", w.Amount, w.Why)
 	}
-	if !contains(why, CheckTheNotification) {
-		t.Fatalf("the reason %q does not tell the user to check the current notification", why)
+}
+
+func TestTheLabelFollowsTheAct(t *testing.T) {
+	r := lots(t, contractor, INR, "2026-03-31", 40000, true, "2026-04-01", 40000, true)
+	if w := withheld(t, r, "", "2026-03-31"); w.Label != "TDS u/s 194C" {
+		t.Errorf("31 March 2026: %q", w.Label)
+	}
+	if w := withheld(t, r, "2026-04-01", "2026-04-01"); w.Label != "TDS u/s 393(1), Table Sl. No. 6(i)" {
+		t.Errorf("1 April 2026: %q", w.Label)
+	}
+
+	// A saved label is never changed for the user; they are told.
+	old := Withholding{Label: "TDS u/s 194C"}
+	if old.LabelOn(MustParseDate("2026-12-22")) != "TDS u/s 194C" {
+		t.Error("the user's own label was changed")
+	}
+	if old.LabelNotice(MustParseDate("2026-03-31")) != "" || old.LabelNotice(MustParseDate("2026-04-01")) == "" {
+		t.Error("the notice does not start on 1 April 2026")
+	}
+	if contractor.LabelNotice(MustParseDate("2026-12-22")) != "" {
+		t.Error("the new label raises the notice")
 	}
 }
 

@@ -72,14 +72,19 @@ type WithholdingView struct {
 	Rate   string `json:"rate"`
 	// Gross is what the figures were applied to.
 	Gross Money `json:"gross"`
-	// YearToDate is what had already been credited before this window, which
-	// is what an annual threshold is tested against.
+	// YearToDate is what had already been credited in the tax year before this
+	// window, which counts towards the year threshold.
 	YearToDate Money  `json:"yearToDate"`
 	Amount     Money  `json:"amount"`
 	Why        string `json:"why"`
 	// AlreadyDeducted is what has actually been posted as deduction lines in
 	// the window, so the two can be compared.
 	AlreadyDeducted Money `json:"alreadyDeducted"`
+	// The same two figures for the whole tax year up to the end of the window,
+	// so tax missed earlier in the year shows.
+	YearStart    Date  `json:"yearStart"`
+	YearDue      Money `json:"yearDue"`
+	YearDeducted Money `json:"yearDeducted"`
 }
 
 // Statement is one artisan's account for a window: what they earned, what came
@@ -211,7 +216,7 @@ func (r *Register) Statement(code string, from, to Date, matched map[int]string)
 	}
 
 	out.Wage = r.wageCheck(out.Lines)
-	out.Withholding, err = r.withholdingView(artisan.Code, from, out.Totals)
+	out.Withholding, err = r.withholdingView(artisan.Code, from, to, out.Totals)
 	if err != nil {
 		return Statement{}, err
 	}
@@ -279,34 +284,147 @@ func (r *Register) wageCheck(lines []StatementLine) WageCheck {
 	return out
 }
 
-func (r *Register) withholdingView(code string, from Date, totals Totals) (WithholdingView, error) {
+// creditedPayments splits what was credited to an artisan in a window into the
+// payments it was paid out in: each is the work credited since the last payment
+// that still stands. A reversal comes off the payment its lot was in.
+func (r *Register) creditedPayments(code string, from, to Date) ([]Money, error) {
+	entries := r.EntriesFor(code)
+	sort.SliceStable(entries, func(i, j int) bool { return entries[i].On.Before(entries[j].On) })
+	out := []Money{}
+	open := false
+	in := map[int]int{} // line number to payment
+	for _, e := range entries {
+		if !e.On.Within(from, to) {
+			continue
+		}
+		if e.Kind == Payment && !e.Reversal() && r.Stands(e.Seq) {
+			open = false
+		}
+		if e.Kind != PieceCredit {
+			continue
+		}
+		at, known := in[e.Corrects]
+		if !known {
+			if !open {
+				out, open = append(out, 0), true
+			}
+			at = len(out) - 1
+		}
+		in[e.Seq] = at
+		var err error
+		if out[at], err = AddMoney(out[at], e.Amount); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+func (r *Register) withholdingView(code string, from, to Date, totals Totals) (WithholdingView, error) {
 	w := r.Settings.Withholding
 	out := WithholdingView{
 		Active:          w.Active,
-		Label:           w.Label,
 		Rate:            formatBasisPoints(w.BasisPoints),
 		Gross:           totals.Earned,
 		AlreadyDeducted: totals.Deducted,
 	}
+	var first, last Date
+	for _, e := range r.EntriesFor(code) {
+		if first.Zero() || e.On.Before(first) {
+			first = e.On
+		}
+		if last.Zero() || e.On.After(last) {
+			last = e.On
+		}
+	}
+	if from.Zero() {
+		from = first
+	}
+	if to.Zero() {
+		to = last
+		if from.After(to) {
+			to = from
+		}
+	}
+	out.Label = w.LabelOn(to)
 	if !w.Active {
 		out.Why = "no withholding is configured for this register. If you withhold tax at source, set the label, the rate and the thresholds your own adviser gave you under settings — " + CheckTheNotification
 		return out, nil
 	}
-	// Everything credited before the window opened is what an annual threshold
-	// has already eaten into. An open-ended window has nothing before it.
-	var before Money
-	if !from.Zero() {
-		earlier, err := r.YearToDateCredited(code, Date{}, AddDays(from, -1))
+	if first.Zero() {
+		out.Why = "nothing has been credited on this account"
+		return out, nil
+	}
+
+	// Each tax year stands alone. What the window owes in a year is what the
+	// year owes up to the end of the window, less what it owed the day before
+	// the window opened, so work credited earlier is caught up exactly once.
+	upTo := func(start, end Date) (Money, error) {
+		payments, err := r.creditedPayments(code, start, end)
+		if err != nil {
+			return 0, err
+		}
+		return w.TaxedBase(payments)
+	}
+	var base, yearBase, yearTotal Money
+	for start := TaxYearStart(r.Settings.Currency, from); !start.After(to); start.Year++ {
+		end := AddDays(Date{Year: start.Year + 1, Month: start.Month, Day: 1}, -1)
+		if end.After(to) {
+			end = to
+		}
+		due, err := upTo(start, end)
 		if err != nil {
 			return WithholdingView{}, err
 		}
-		before = earlier
+		var before Money
+		out.YearToDate = 0
+		if from.After(start) {
+			if before, err = upTo(start, AddDays(from, -1)); err != nil {
+				return WithholdingView{}, err
+			}
+			if out.YearToDate, err = r.YearToDateCredited(code, start, AddDays(from, -1)); err != nil {
+				return WithholdingView{}, err
+			}
+		}
+		if due > before {
+			if base, err = AddMoney(base, due-before); err != nil {
+				return WithholdingView{}, err
+			}
+		}
+		out.YearStart, yearBase = start, due
+		if yearTotal, err = r.YearToDateCredited(code, start, end); err != nil {
+			return WithholdingView{}, err
+		}
 	}
-	out.YearToDate = before
-	amount, why, err := w.Due(totals.Earned, before)
-	if err != nil {
+	for _, e := range r.EntriesFor(code) {
+		if e.Kind == Deduction && e.On.Within(out.YearStart, to) {
+			var err error
+			if out.YearDeducted, err = AddMoney(out.YearDeducted, e.Amount); err != nil {
+				return WithholdingView{}, err
+			}
+		}
+	}
+	var err error
+	if out.Amount, err = ApplyRate(base, w.BasisPoints); err != nil {
 		return WithholdingView{}, err
 	}
-	out.Amount, out.Why = amount, why
+	if out.YearDue, err = ApplyRate(yearBase, w.BasisPoints); err != nil {
+		return WithholdingView{}, err
+	}
+
+	c := r.Settings.Currency
+	if base == 0 {
+		out.Why = fmt.Sprintf("nothing to withhold in this window: the thresholds you set are %s for one payment and %s for the tax year (0.00 means none), and %s has been credited since %s — %s",
+			w.PerPaymentThreshold.Format(c), w.YearThreshold.Format(c), yearTotal.Format(c), out.YearStart, CheckTheNotification)
+		return out, nil
+	}
+	label := out.Label
+	if label == "" {
+		label = "withholding"
+	}
+	out.Why = fmt.Sprintf("%s at %s on %s, at the rate you set", label, out.Rate, base.Format(c))
+	if base > totals.Earned {
+		out.Why += fmt.Sprintf(". The year threshold is passed, so this includes %s credited earlier in the tax year on which nothing was due then", (base - totals.Earned).Format(c))
+	}
+	out.Why += " — " + CheckTheNotification
 	return out, nil
 }

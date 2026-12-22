@@ -100,6 +100,10 @@ type stateResponse struct {
 	Payouts    payoutStatus      `json:"payouts"`
 	Limits     limitsInfo        `json:"limits"`
 	Notice     string            `json:"notice"`
+	// LabelNotice is set when the saved withholding label names a replaced
+	// section; NewLabel is the label the user can take instead.
+	LabelNotice string `json:"labelNotice"`
+	NewLabel    string `json:"newLabel"`
 }
 
 type payoutStatus struct {
@@ -144,6 +148,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 	var panelErr error
 	s.store.Read(func(reg *ledger.Register) {
 		out.Settings = reg.Settings
+		out.LabelNotice, out.NewLabel = reg.Settings.Withholding.LabelNotice(ledger.Today()), ledger.ContractorLabel2025
 		out.Artisans = append(out.Artisans, reg.Artisans...)
 		out.Entries = len(reg.Entries)
 		out.Symbol = reg.Settings.Currency.Symbol()
