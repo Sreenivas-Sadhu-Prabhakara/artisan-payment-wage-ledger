@@ -111,14 +111,18 @@ const (
 	ContractorLabel2025 = "TDS u/s 393(1), Table Sl. No. 6(i)"
 )
 
-// LabelOn is the label for a statement that ends on a given day. A user who
+// LabelFor is the label for a statement from one day to another. A user who
 // takes the 2025 name still gets the old name on a statement for the old Act's
-// period. Any other label is printed as typed.
-func (w Withholding) LabelOn(on Date) string {
-	if w.Label == ContractorLabel2025 && !on.Zero() && on.Before(NewTaxActFrom) {
+// period, and both on one that runs across 1 April 2026. Any other label is
+// printed as typed.
+func (w Withholding) LabelFor(from, to Date) string {
+	switch {
+	case w.Label != ContractorLabel2025 || !from.Before(NewTaxActFrom):
+		return w.Label
+	case to.Before(NewTaxActFrom):
 		return ContractorLabel1961
 	}
-	return w.Label
+	return ContractorLabel1961 + " to 31 March 2026, then " + ContractorLabel2025
 }
 
 // LabelNotice says when the saved label names a section that has been replaced.
@@ -128,7 +132,7 @@ func (w Withholding) LabelNotice(today Date) string {
 	if today.Before(NewTaxActFrom) || !strings.Contains(strings.ToUpper(strings.NewReplacer(" ", "", "-", "").Replace(w.Label)), "194C") {
 		return ""
 	}
-	return fmt.Sprintf("Your withholding label, %q, names section 194C of the Income-tax Act, 1961. Since 1 April 2026 the same rule is section 393(1), Table Sl. No. 6(i), of the Income-tax Act, 2025. With the new label, statements that end on or before 31 March 2026 go on printing the old one.", w.Label)
+	return fmt.Sprintf("Your withholding label, %q, names section 194C of the Income-tax Act, 1961. Since 1 April 2026 the same rule is section 393(1), Table Sl. No. 6(i), of the Income-tax Act, 2025. With the new label, statements go on printing the old one for the days up to 31 March 2026.", w.Label)
 }
 
 // TaxYearStart is the first day of the tax year a day falls in: 1 April in
@@ -147,8 +151,10 @@ func TaxYearStart(c Currency, on Date) Date {
 // Either one is enough. A payment above the per-payment threshold is taxed on
 // its own. Once the year's total is above the year threshold every payment of
 // the year is taxed, the earlier ones too. With no threshold set, everything is.
-// The rule for contractors in India, before and after 1 April 2026:
-// https://taxgst.in/tds-on-contractors-section-194c-rate-threshold/
+// The rule for contractors in India, before and after 1 April 2026: s.194C(5),
+// now s.393(1), with a worked example of the catch-up.
+// https://taxguru.in/income-tax/section-194c-tds-payment-contractor.html
+// https://www.aubsp.com/income-tax-act-2025-section-393
 func (w Withholding) TaxedBase(payments []Money) (Money, error) {
 	var total, single Money
 	var err error

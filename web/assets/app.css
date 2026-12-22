@@ -67,7 +67,7 @@ table.ledger .debit { color: var(--bad); }
 .stmt-head .where { font-size: .85rem; color: var(--ink-3); }
 
 .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 16px 0; }
-.totals div { border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); padding: 9px 11px; }
+.totals > div { border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); padding: 9px 11px; }
 .totals dt, .totals .l { font-size: .7rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
 .totals .n { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
 
@@ -92,7 +92,7 @@ table.ledger .debit { color: var(--bad); }
 
 /* reconciliation */
 .recsum { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 16px 0; }
-.recsum div { border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); padding: 9px 11px; }
+.recsum > div { border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); padding: 9px 11px; }
 .recsum .l { font-size: .7rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
 .recsum .n { font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .recsum div.bad { border-left: 3px solid var(--bad); }
@@ -147,6 +147,20 @@ input[type=file] { font: inherit; font-size: .9rem; color: var(--ink-2); }
   .counts .c { flex-basis: calc(50% - 5px); }
   #data-file { display: none; }
   .brand .tag { display: none; }
+}
+
+/* a phone: one block per row, so no figure is cut or left off the edge */
+@media screen and (max-width: 620px) {
+  table.board, table.ledger { min-width: 0; }
+  .board, .board tbody, .board tr, .board td, .ledger, .ledger tbody, .ledger tr, .ledger td { display: block; }
+  .board thead, .ledger thead { display: none; }
+  .board tr, .ledger tr { border-bottom: 1px solid var(--line-2); padding: 10px 0; }
+  table.board tr > td, table.ledger tr > td { border: 0; padding: 3px 0; white-space: normal; text-align: left; }
+  table.board td.num, table.ledger td.num { text-align: right; }
+  .board td.num[data-label]::before, .ledger td.num[data-label]::before { content: attr(data-label); float: left; font-family: var(--sans); font-weight: 400; color: var(--ink-3); }
+  .board td.mono[data-label]::before { content: attr(data-label) ": "; font-family: var(--sans); color: var(--ink-3); }
+  table.board tr > td:empty, table.ledger tr > td:empty { display: none; }
+  table.board button { margin: 4px 6px 0 0; padding: 8px 12px; }
 }
 
 @media print {

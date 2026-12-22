@@ -321,6 +321,59 @@ func TestSmallPaymentsAreNotAddedIntoOneBigOne(t *testing.T) {
 	}
 }
 
+// Work paid for month by month in advance, with no payment line in between, is
+// not one large payment.
+func TestAdvancesEndAPaymentToo(t *testing.T) {
+	r := panel(t)
+	r.Settings.Withholding = contractor
+	give := func(kind Kind, on string, rupees int) {
+		e := Entry{Artisan: "LX-04", Kind: kind, On: MustParseDate(on), Amount: Money(rupees * 100), Channel: ChannelCash}
+		if kind == PieceCredit {
+			e = Entry{Artisan: "LX-04", Kind: kind, On: MustParseDate(on), Item: "lot", Unit: PerPiece, Rate: Money(rupees * 100), Qty: 1000}
+		}
+		mustAppend(t, r, e, on)
+	}
+	for _, month := range []string{"2026-06", "2026-07", "2026-08"} {
+		give(Advance, month+"-01", 20000)
+		give(PieceCredit, month+"-20", 20000)
+	}
+	if w := withheld(t, r, "", "2026-08-31"); w.Amount != 0 {
+		t.Errorf("three sums of 20,000: %s (%s)", w.Amount, w.Why)
+	}
+	// A small advance while money is still owed does not split a payment in two.
+	give(PieceCredit, "2026-09-05", 18000)
+	give(Advance, "2026-09-10", 2000)
+	give(PieceCredit, "2026-09-20", 18000)
+	give(Payment, "2026-09-25", 34000)
+	if w := withheld(t, r, "2026-09-01", "2026-09-30"); w.Amount != 360_00 {
+		t.Errorf("one payment of 36,000: %s (%s)", w.Amount, w.Why)
+	}
+	// The advance may run a little ahead or behind without joining two months up.
+	give(Advance, "2026-09-26", 20500)
+	give(PieceCredit, "2026-09-27", 21000)
+	give(Advance, "2026-09-28", 20000)
+	give(PieceCredit, "2026-09-29", 19500)
+	if got, err := r.creditedPayments("LX-04", MustParseDate("2026-09-26"), MustParseDate("2026-09-30")); err != nil || len(got) != 2 {
+		t.Errorf("two months paid in advance: %v %v", got, err)
+	}
+	// Work credited against one large advance stays one payment.
+	give(Advance, "2026-10-01", 40000)
+	give(PieceCredit, "2026-10-10", 1500)
+	give(PieceCredit, "2026-10-20", 2000)
+	if got, err := r.creditedPayments("LX-04", MustParseDate("2026-10-01"), MustParseDate("2026-10-31")); err != nil || len(got) != 1 {
+		t.Errorf("work against one advance: %v %v", got, err)
+	}
+}
+
+func TestTheReasonForEarlierWorkIsTheRightOne(t *testing.T) {
+	// April's lot is paid out with May's: one payment of 35,000, far below the year threshold.
+	r := lots(t, contractor, INR, "2026-04-20", 15000, false, "2026-05-05", 20000, true)
+	w := withheld(t, r, "2026-05-01", "2026-05-31")
+	if w.Amount != 350_00 || w.Base != 35000_00 || contains(w.Why, "year threshold is passed") || !contains(w.Why, "₹15,000.00 credited before this window") {
+		t.Errorf("%s on %s (%s)", w.Amount, w.Base, w.Why)
+	}
+}
+
 func TestTheYearThresholdStartsAgainEachTaxYear(t *testing.T) {
 	small := []any{"2026-01-10", 30000, true, "2026-02-10", 30000, true, "2026-03-31", 30000, true, "2026-04-01", 30000, true}
 	r := lots(t, contractor, INR, small...)
@@ -353,9 +406,14 @@ func TestTheLabelFollowsTheAct(t *testing.T) {
 		t.Errorf("1 April 2026: %q", w.Label)
 	}
 
+	// The whole account runs across both Acts, and says so.
+	if w := withheld(t, r, "", "2026-04-01"); w.Label != "TDS u/s 194C to 31 March 2026, then TDS u/s 393(1), Table Sl. No. 6(i)" || w.Amount != 800_00 {
+		t.Errorf("across both Acts: %q, %s", w.Label, w.Amount)
+	}
+
 	// A saved label is never changed for the user; they are told.
 	old := Withholding{Label: "TDS u/s 194C"}
-	if old.LabelOn(MustParseDate("2026-12-22")) != "TDS u/s 194C" {
+	if old.LabelFor(MustParseDate("2026-03-01"), MustParseDate("2026-12-22")) != "TDS u/s 194C" {
 		t.Error("the user's own label was changed")
 	}
 	if old.LabelNotice(MustParseDate("2026-03-31")) != "" || old.LabelNotice(MustParseDate("2026-04-01")) == "" {

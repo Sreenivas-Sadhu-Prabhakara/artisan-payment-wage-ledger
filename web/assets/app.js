@@ -141,6 +141,14 @@
     button.addEventListener("click", function () { show(button.getAttribute("data-tab")); });
   });
 
+  // On a phone each row is stacked, so every cell carries its column's name.
+  function labelCells(table) {
+    var heads = table.tHead.rows[0].cells;
+    Array.prototype.forEach.call(table.tBodies[0].rows, function (tr) {
+      Array.prototype.forEach.call(tr.cells, function (c, i) { if (i && heads[i].textContent) c.setAttribute("data-label", heads[i].textContent); });
+    });
+  }
+
   /* ---------- the panel ---------- */
 
   function drawPanel() {
@@ -189,6 +197,8 @@
       tr.appendChild(acts);
       body.appendChild(tr);
     });
+
+    labelCells(byId("panel-table"));
 
     var counts = byId("panel-counts");
     clear(counts);
@@ -422,6 +432,7 @@
     total.appendChild(el("td"));
     body.appendChild(total);
     table.appendChild(body);
+    labelCells(table);
     wrap.appendChild(table);
     out.appendChild(wrap);
 
@@ -493,7 +504,7 @@
     } else {
       var line = el("p");
       line.appendChild(el("span", "figure", money(w.amount)));
-      line.appendChild(el("span", null, " on " + money(w.gross) + " credited, at " + w.rate + (w.label ? " · " + w.label : "")));
+      line.appendChild(el("span", null, " on " + money(w.base) + ", at " + w.rate + (w.label ? " · " + w.label : "")));
       box.appendChild(line);
       box.appendChild(el("p", null, w.why));
       box.appendChild(el("p", null, "Actually posted as deduction lines in this window: " + money(w.alreadyDeducted) +
